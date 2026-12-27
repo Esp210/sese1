@@ -5,7 +5,8 @@
   const staticItems = [...initial,...filterExtras];
   const staticById = new Map(staticItems.map(item=>[String(item.id),item]));
   const total = Number(window.GENSPICY_TOTAL) || 9714;
-  const pageSize = 30, totalPages = Math.ceil(total / pageSize);
+  const pageSize = 30, totalPages = 324;
+  const pageNumber = value => Math.max(1, Math.min(totalPages, Math.trunc(Number(value)) || 1));
   const state = {page:1, view:'explore', filter:'Trending', query:'', category:'All', draftCategory:'All', categoryOpen:false, categoryExpanded:false, favoriteOnly:false, items:initial, serverFiltered:false};
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
   const columns=$('#waterfall-columns'), dialog=$('#media-dialog'), categoryDropdown=$('#category-dropdown'), signupDialog=$('#signup-dialog');
@@ -29,7 +30,7 @@
   }
   function isDrama(item) { return (item.tags||[]).some(tag=>/^drama(?:\s|·)/i.test(String(tag).trim())); }
   function syncUrl() { const u=new URL(location.href);u.searchParams.set('page',state.page);state.query?u.searchParams.set('q',state.query):u.searchParams.delete('q');state.category!=='All'?u.searchParams.set('tag',state.category):u.searchParams.delete('tag');state.filter!=='Trending'?u.searchParams.set('filter',state.filter):u.searchParams.delete('filter');state.view==='explore'?u.searchParams.delete('view'):u.searchParams.set('view',state.view);history.replaceState({},'',u); }
-  function readUrl() { const u=new URL(location.href);state.page=Math.max(1,Math.min(totalPages,Number(u.searchParams.get('page'))||1));state.query=u.searchParams.get('q')||'';state.view=u.searchParams.get('view')||'explore';state.category=u.searchParams.get('tag')||'All';state.draftCategory=state.category;state.filter=u.searchParams.get('filter')||'Trending';$('#search-input').value=state.query;renderCategoryOptions(); }
+  function readUrl() { const u=new URL(location.href);state.page=pageNumber(u.searchParams.get('page'));state.query=u.searchParams.get('q')||'';state.view=u.searchParams.get('view')||'explore';state.category=u.searchParams.get('tag')||'All';state.draftCategory=state.category;state.filter=u.searchParams.get('filter')||'Trending';$('#search-input').value=state.query;renderCategoryOptions(); }
   function categoryExtras() {
     const existing=new Set(mainCategories.map(normalizeText));
     return [...new Set(staticItems.flatMap(item=>item.categories||[]).map(value=>String(value).trim()).filter(Boolean))].filter(value=>!existing.has(normalizeText(value)));
@@ -89,7 +90,7 @@
     state.serverFiltered=false;
     state.items=staticItems.slice();
     const matching=visibleItems();
-    state.page=Math.max(1,Math.min(state.page,Math.max(1,Math.ceil(matching.length/pageSize))));
+    state.page=pageNumber(state.page);
     state.items=matching.slice((state.page-1)*pageSize,state.page*pageSize);
     render();
   }
@@ -116,7 +117,7 @@
     if(e.target.closest('#favorite-filter')){state.favoriteOnly=!state.favoriteOnly;render();return;}
   });
   $('#search-input').addEventListener('input',e=>{clearTimeout(searchTimer);state.query=e.target.value;state.page=1;searchTimer=setTimeout(loadPage,250)});
-  $('#jump-form').addEventListener('submit',e=>{e.preventDefault();state.page=Math.max(1,Math.min(totalPages,Number($('#page-input').value)||1));loadPage()});
+  $('#jump-form').addEventListener('submit',e=>{e.preventDefault();state.page=pageNumber($('#page-input').value);loadPage()});
   $('#signup-email').addEventListener('input',e=>$('#signup-continue').disabled=!e.target.validity.valid);
   $('#signup-form').addEventListener('submit',e=>{e.preventDefault();alert('Registration is unavailable in this static archive.');});
   $('.signup-modal__google').addEventListener('click',()=>{alert('Registration is unavailable in this static archive.');});
