@@ -51,7 +51,7 @@
     const inputs=(item.inputMedias||[]).filter(media=>media&&media.url&&(!media.type||media.type==='image'));
     const tags=renderTags(item.tags||[]);
     return `<article class="waterfall__card${drama?' waterfall__card--drama':''}" data-card-id="${esc(item.id)}" style="--waterfall-card-aspect-ratio:${ratio}" tabindex="0" role="button" aria-label="${esc(item.title)}">
-      <div class="${video?'waterfall__video-frame':'waterfall__media-frame'}"><img class="waterfall__media waterfall__poster" src="${esc(thumb(item.cover))}" alt="${esc(item.title)}" loading="${index<initialCount?'eager':'lazy'}" fetchpriority="${index<initialCount?'high':'low'}" decoding="async">${video?`<video class="waterfall__media waterfall__video" data-video-src="${esc(video)}" poster="${esc(item.cover)}" muted playsinline loop preload="none"></video>`:''}</div>
+      <div class="${video?'waterfall__video-frame':'waterfall__media-frame'}"><img class="waterfall__media waterfall__poster" src="${esc(thumb(item.cover))}" alt="${esc(item.title)}" loading="${index<initialCount?'eager':'lazy'}" fetchpriority="${index<initialCount?'high':'low'}" decoding="async">${video?`<video class="waterfall__media waterfall__video" data-video-src="${esc(video)}" poster="${esc(thumb(item.cover))}" muted playsinline loop preload="none"></video>`:''}</div>
       ${inputs.length?`<div class="waterfall__creator-box" aria-hidden="true">${inputs.map((media,i)=>`<div class="waterfall__creator-mark"><span class="waterfall__cover-frame"><img class="cover-img" src="${esc(thumb(media.url))}" alt="" loading="lazy" fetchpriority="low" decoding="async"></span>${inputs.length>1?`<div class="cover-num">${i+1}</div>`:''}</div>`).join('')}</div>`:''}
       <div class="waterfall__details">${drama?'':`<p class="waterfall__title">${esc(item.title)}</p><p class="waterfall__creator">@${esc(item.creator||'')}</p>`}${tags?`<div class="new-home-template-tags">${tags}</div>`:''}</div>
       ${item.new?'<span class="waterfall__new-tag"><span class="waterfall__new-tag-label">New</span></span>':''}
@@ -95,8 +95,10 @@
   }
   function showCard(item) {
     if(!item)return;$('#dialog-title').textContent=item.title||'';$('#dialog-tags').textContent=[...(item.tags||[]),item.duration?`${item.duration}s`:'' ].filter(Boolean).join(' · ');
-    $('#dialog-media').innerHTML=`<img src="${esc(item.cover)}" alt="${esc(item.title)}">`;
-    const link=$('#media-link');link.href=item.cover||'#';link.textContent='Open saved image ↗';dialog.showModal();
+    const video=item.coverVideo||(item.type==='video'?item.media:'');
+    $('#dialog-media').innerHTML=video?`<video controls autoplay muted playsinline preload="metadata" poster="${esc(thumb(item.cover))}" src="${esc(video)}"></video>`:`<img src="${esc(item.cover)}" alt="${esc(item.title)}">`;
+    const link=$('#media-link');link.href=video||item.cover||'#';link.textContent=video?'Open saved video ↗':'Open saved image ↗';
+    $$('.waterfall__video',columns).forEach(v=>v.pause());dialog.showModal();
   }
   document.addEventListener('click',e=>{
     if(state.categoryOpen&&!e.target.closest('#category-dropdown')&&!e.target.closest('#category-filter'))setCategoryDropdown(false);
@@ -118,19 +120,33 @@
   $('#signup-email').addEventListener('input',e=>$('#signup-continue').disabled=!e.target.validity.valid);
   $('#signup-form').addEventListener('submit',e=>{e.preventDefault();alert('Registration is unavailable in this static archive.');});
   $('.signup-modal__google').addEventListener('click',()=>{alert('Registration is unavailable in this static archive.');});
+  function playPreview(video){
+    if(dialog.open||document.hidden)return;
+    video.muted=true;
+    if(!video.getAttribute('src')){video.src=video.dataset.videoSrc;video.load();}
+    video.play().catch(()=>{});
+  }
   const previewObserver='IntersectionObserver'in window?new IntersectionObserver(entries=>entries.forEach(entry=>{
-    const card=entry.target,video=$('.waterfall__video',card);if(!video)return;
-    if(entry.isIntersecting){
-      if(!video.src){video.src=video.dataset.videoSrc;video.load();}
-      const rect=card.getBoundingClientRect();
-      if(rect.top<innerHeight&&rect.bottom>0){video.play().then(()=>card.classList.add('is-playing')).catch(()=>{});}
-    }else{video.pause();card.classList.remove('is-playing');}
-  }),{rootMargin:'240px 0px',threshold:0.01}):null;
+    const video=$('.waterfall__video',entry.target);if(!video)return;
+    if(entry.isIntersecting&&entry.intersectionRatio>=0.1)playPreview(video);
+    else video.pause();
+  }),{rootMargin:'0px',threshold:0.1}):null;
   function observePreviewVideos(){
     const videos=$$('.waterfall__video',columns);
-    if(previewObserver){previewObserver.disconnect();videos.forEach(video=>previewObserver.observe(video.closest('.waterfall__card')));}
-    else videos.slice(0,5).forEach(video=>{video.src=video.dataset.videoSrc;video.play().catch(()=>{});});
+    if(previewObserver)previewObserver.disconnect();
+    videos.forEach(video=>{
+      const card=video.closest('.waterfall__card');
+      if(!video.dataset.previewEvents){
+        video.dataset.previewEvents='1';
+        video.addEventListener('playing',()=>card.classList.add('is-playing'));
+        for(const event of ['pause','error','ended'])video.addEventListener(event,()=>card.classList.remove('is-playing'));
+      }
+      if(previewObserver)previewObserver.observe(card);
+      else if(card.getBoundingClientRect().top<innerHeight&&card.getBoundingClientRect().bottom>0)playPreview(video);
+    });
   }
+  dialog.addEventListener('close',()=>{$('#dialog-media').replaceChildren();observePreviewVideos();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)$$('.waterfall__video',columns).forEach(v=>v.pause());else observePreviewVideos();});
   renderCategoryOptions();
   columns.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('[data-card-id]')){e.preventDefault();showCard(state.items.find(x=>x.id===e.target.dataset.cardId));}});
   dialog.addEventListener('click',e=>{if(e.target===dialog){dialog.close();$('#dialog-media').replaceChildren();}});
