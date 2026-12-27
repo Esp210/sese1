@@ -43,14 +43,16 @@
   function setCategoryDropdown(open) {
     state.categoryOpen=open;categoryDropdown.hidden=!open;$('#category-filter').classList.toggle('is-open',open);$('.menu-page__filter-chevron',$('#category-filter')).classList.toggle('is-open',open);$('#category-filter').setAttribute('aria-expanded',String(open));
   }
-  function card(item,index) {
+  const thumbMap=window.GENSPICY_THUMBS||{};
+  const thumb=url=>thumbMap[url]||url;
+  function card(item,index,initialCount) {
     const w=Number(item.width)||480,h=Number(item.height)||720,drama=isDrama(item),video=!drama?(item.coverVideo||(item.type==='video'?item.media:'')):'';
     const ratio=drama?'2/3':String(Math.max(w/h,9/16));
     const inputs=(item.inputMedias||[]).filter(media=>media&&media.url&&(!media.type||media.type==='image'));
     const tags=renderTags(item.tags||[]);
     return `<article class="waterfall__card${drama?' waterfall__card--drama':''}" data-card-id="${esc(item.id)}" style="--waterfall-card-aspect-ratio:${ratio}" tabindex="0" role="button" aria-label="${esc(item.title)}">
-      <div class="${video?'waterfall__video-frame':'waterfall__media-frame'}"><img class="waterfall__media waterfall__poster" src="${esc(item.cover)}" alt="${esc(item.title)}" loading="${index<10?'eager':'lazy'}" decoding="async">${video?`<video class="waterfall__media waterfall__video" data-video-src="${esc(video)}" poster="${esc(item.cover)}" muted playsinline loop preload="none"></video>`:''}</div>
-      ${inputs.length?`<div class="waterfall__creator-box" aria-hidden="true">${inputs.map((media,i)=>`<div class="waterfall__creator-mark"><span class="waterfall__cover-frame"><img class="cover-img" src="${esc(media.url)}" alt="" loading="${index<10?'eager':'lazy'}" decoding="async"></span>${inputs.length>1?`<div class="cover-num">${i+1}</div>`:''}</div>`).join('')}</div>`:''}
+      <div class="${video?'waterfall__video-frame':'waterfall__media-frame'}"><img class="waterfall__media waterfall__poster" src="${esc(thumb(item.cover))}" alt="${esc(item.title)}" loading="${index<initialCount?'eager':'lazy'}" fetchpriority="${index<initialCount?'high':'low'}" decoding="async">${video?`<video class="waterfall__media waterfall__video" data-video-src="${esc(video)}" poster="${esc(item.cover)}" muted playsinline loop preload="none"></video>`:''}</div>
+      ${inputs.length?`<div class="waterfall__creator-box" aria-hidden="true">${inputs.map((media,i)=>`<div class="waterfall__creator-mark"><span class="waterfall__cover-frame"><img class="cover-img" src="${esc(thumb(media.url))}" alt="" loading="lazy" fetchpriority="low" decoding="async"></span>${inputs.length>1?`<div class="cover-num">${i+1}</div>`:''}</div>`).join('')}</div>`:''}
       <div class="waterfall__details">${drama?'':`<p class="waterfall__title">${esc(item.title)}</p><p class="waterfall__creator">@${esc(item.creator||'')}</p>`}${tags?`<div class="new-home-template-tags">${tags}</div>`:''}</div>
       ${item.new?'<span class="waterfall__new-tag"><span class="waterfall__new-tag-label">New</span></span>':''}
       </article>`;
@@ -79,7 +81,7 @@
   }
   function render() {
     const items=visibleItems(),count=innerWidth>=1280?5:innerWidth>=1024?4:innerWidth>=768?3:2,cols=Array.from({length:count},()=>[]);
-    items.forEach((item,i)=>cols[i%count].push(item));columns.innerHTML=cols.map(col=>`<div class="waterfall__column">${col.map(card).join('')}</div>`).join('');
+    items.forEach((item,i)=>cols[i%count].push({item,index:i}));columns.innerHTML=cols.map(col=>`<div class="waterfall__column">${col.map(({item,index})=>card(item,index,count)).join('')}</div>`).join('');
     observePreviewVideos();
     renderPages();syncUrl();$$('.menu-page__tab').forEach(a=>a.classList.toggle('is-active',a.dataset.view===state.view));$$('.menu-page__filter-sort').forEach(b=>b.classList.toggle('is-active',b.dataset.filter===state.filter));$('#category-filter span').textContent=state.category;$('#favorite-filter').setAttribute('aria-pressed',String(state.favoriteOnly));
   }
